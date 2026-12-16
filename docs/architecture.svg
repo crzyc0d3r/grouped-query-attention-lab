@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="692" height="647" viewBox="0 0 692 647" role="img" aria-labelledby="title description">
+  <title id="title">Grouped-query attention lab · Architecture and data flow</title>
+  <desc id="description">models.py published shapes layers, heads, kv heads, head_dim → cache.py bytes/token, budgets, decode bandwidth. models.py published shapes layers, heads, kv heads, head_dim → report.py tables. attention.py one kernel, any n_kv_heads → report.py tables (fidelity sweep). cache.py bytes/token, budgets, decode bandwidth → report.py tables. report.py tables → cli.py.</desc>
+  <style>
+    svg{--bg:#f8fafc;--outline:#c8d7e6;--surface:#fff;--ink:#102947;--soft:#38516c;--border:#a4b9cf;--inverted:#fff;--slate:#526e8a;--cluster:#eef3f9;--tile:#fff}
+    .blue{color:#255cbd}.green{color:#007569}.violet{color:#6747b3}.amber{color:#aa4d11}.red{color:#af3947}.ink{color:var(--ink)}.gray{color:var(--slate)}
+    .page{fill:var(--bg);stroke:var(--outline);stroke-width:1.8}.panel{fill:var(--cluster);stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+    .node{fill:var(--surface);stroke:currentColor;stroke-opacity:.62;stroke-width:1.8}
+    text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:18px;font-weight:600;fill:var(--ink)}
+    .sub{font-size:17px;font-weight:400;fill:var(--soft)}.head{font-size:17px;fill:var(--soft)}.badge{font-size:16px;fill:currentColor}
+    .edge,.glyph{stroke:currentColor;stroke-width:2.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .dash{stroke-dasharray:7 6}.edge-bg{stroke:var(--bg);stroke-width:6;fill:none}.arrow{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+    .well{fill:currentColor;fill-opacity:.10}.pill{fill:var(--tile);stroke:currentColor;stroke-opacity:.36;stroke-width:1.2}
+    .ink .node{fill:var(--ink);stroke:var(--ink)}.ink text{fill:var(--inverted)}.ink use{color:var(--inverted)}.ink .well{fill:var(--inverted);fill-opacity:.15}
+    @media(prefers-color-scheme:dark){
+      svg{--bg:#0e1928;--outline:#344862;--surface:#1a2b41;--ink:#e2efff;--soft:#c4d4e9;--border:#526b88;--inverted:#10213a;--slate:#a3bad2;--cluster:#132235;--tile:#14243a}
+      .blue{color:#94baff}.green{color:#64dfc6}.violet{color:#c4adff}.amber{color:#ffbc7f}.red{color:#ff9eac}
+    }
+  </style>
+  <defs>
+    <g id="i-bars" class="glyph"><path d="M7 5v36h36M15 32v-9m11 9V9m11 23V17" stroke-width="4"/></g>
+    <g id="i-code" class="glyph"><path d="M14 12 3 24l11 12m20-24 11 12-11 12M29 6 19 42"/></g>
+    <g id="i-db" class="glyph"><ellipse cx="24" cy="10" rx="17" ry="6"/><path d="M7 10v28c0 8 34 8 34 0V10M7 24c0 8 34 8 34 0"/></g>
+  </defs>
+  <rect x="1" y="1" width="690" height="645" rx="22" class="page"/>
+  <g transform="translate(26 26)">
+    <rect class="panel" x="8" y="154" width="306" height="181" rx="17"/>
+    <rect class="panel" x="382" y="154" width="250" height="181" rx="17"/>
+    <g class="gray"><path d="M226.22,122.48 C214.6,147.79 201.1,177.18 189.41,202.63" class="edge-bg"/><path d="M226.22,122.48 C214.6,147.79 201.1,177.18 189.41,202.63" class="edge"/><polygon class="arrow" points="192.7,204.11 185.13,211.96 186.15,201.1"/></g>
+    <g class="gray"><path d="M303.85,122.31 C310.21,132.41 315.92,143.14 320,154 349.49,232.4 352.39,330.92 350.86,389.77" class="edge-bg"/><path d="M303.85,122.31 C310.21,132.41 315.92,143.14 320,154 349.49,232.4 352.39,330.92 350.86,389.77" class="edge"/><polygon class="arrow" points="354.47,389.73 350.53,399.9 347.27,389.49"/></g>
+    <g class="gray"><path d="M462.71,315.11 C440.46,339.53 413.59,369.01 391.46,393.31" class="edge-bg"/><path d="M462.71,315.11 C440.46,339.53 413.59,369.01 391.46,393.31" class="edge"/><polygon class="arrow" points="394.22,395.62 384.62,400.81 388.9,390.77"/></g>
+    <g class="gray"><path d="M213.09,315.11 C239.61,339.86 271.71,369.81 297.94,394.28" class="edge-bg"/><path d="M213.09,315.11 C239.61,339.86 271.71,369.81 297.94,394.28" class="edge"/><polygon class="arrow" points="300.1,391.37 305.17,401.03 295.18,396.64"/></g>
+    <g class="gray"><path d="M348,480.34 C348,490.55 348,501.75 348,512.44" class="edge-bg"/><path d="M348,480.34 C348,490.55 348,501.75 348,512.44" class="edge"/><polygon class="arrow" points="351.61,512.34 348,522.64 344.4,512.34"/></g>
+    <rect fill="var(--cluster)" x="393.5" y="158" width="227" height="34" rx="8"/><text x="507" y="180.6" class="head">measured, not assumed</text>
+    <rect fill="var(--cluster)" x="20.5" y="158" width="281" height="34" rx="8"/><text x="161" y="180.6" class="head">derived from published config</text>
+    <g class="ink"><rect class="node" x="115" y="0" width="278" height="122" rx="14"/><circle class="well" cx="146" cy="61" r="20"/><use xlink:href="#i-code" transform="translate(132.8,47.8) scale(.55)"/><text x="275" y="32.5" class="main">models.py</text><text x="275" y="55.5" class="sub">published shapes</text><text x="275" y="78.5" class="sub">layers, heads, kv heads,</text><text x="275" y="101.5" class="sub">head_dim</text></g>
+    <g class="ink"><rect class="node" x="402" y="216" width="210" height="99" rx="14"/><circle class="well" cx="433" cy="265.5" r="20"/><use xlink:href="#i-code" transform="translate(419.8,252.3) scale(.55)"/><text x="528" y="248.5" class="main">attention.py</text><text x="528" y="271.5" class="sub">one kernel,</text><text x="528" y="294.5" class="sub">any n_kv_heads</text></g>
+    <g class="green"><rect class="node" x="28" y="216" width="266" height="99" rx="14"/><circle class="well" cx="59" cy="265.5" r="20"/><use xlink:href="#i-db" transform="translate(45.8,252.3) scale(.55)"/><text x="182" y="248.5" class="main">cache.py</text><text x="182" y="271.5" class="sub">bytes/token, budgets,</text><text x="182" y="294.5" class="sub">decode bandwidth</text></g>
+    <g class="green"><rect class="node" x="269.5" y="404" width="157" height="76" rx="14"/><circle class="well" cx="300.5" cy="442" r="20"/><use xlink:href="#i-bars" transform="translate(287.3,428.8) scale(.55)"/><text x="369" y="436.5" class="main">report.py</text><text x="369" y="459.5" class="sub">tables</text></g>
+    <g class="ink"><rect class="node" x="275" y="527" width="146" height="68" rx="14"/><circle class="well" cx="306" cy="561" r="20"/><use xlink:href="#i-code" transform="translate(292.8,547.8) scale(.55)"/><text x="369" y="567" class="main">cli.py</text></g>
+    <g class="gray"><rect class="pill" x="441.02" y="347" width="129" height="30" rx="10"/><text x="505.52" y="367.6" class="badge">fidelity sweep</text></g>
+  </g>
+</svg>
