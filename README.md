@@ -1,19 +1,21 @@
-# grouped-query-attention-lab
+# Grouped-query attention lab
 
-Multi-head, grouped-query and multi-query attention are **one algorithm with one knob**.
-This repository implements that algorithm once, prices the KV cache each setting produces,
-and measures what merging key/value heads does to the attention output.
+Compare multi-head, grouped-query and multi-query attention by varying the
+number of key/value heads. The lab estimates KV cache memory and measures how
+pooling these heads changes the attention output.
+
+## Run
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python cli.py                                  # Llama 3 70B, 8k context
 python cli.py --model llama-3-8b --context 131072
 python cli.py --catalogue
 python cli.py --fidelity
-pytest -q
+python -m pytest -q
 ```
 
-## The knob
+## How KV heads are shared
 
 During decoding, a transformer keeps one key vector and one value vector per **key/value
 head**, per layer, for every token it has seen. The three names people use are three
@@ -25,18 +27,20 @@ positions on the number of KV heads:
 | `1 < n < n_heads` | GQA | query heads are divided into groups; each group shares one KV head |
 | `== 1` | MQA | all query heads share a single KV head |
 
-So there is no branch in `attention()` selecting a layout. There is a `group_size =
-n_heads // n_kv_heads`, and each KV head is broadcast to the query heads in its group.
+The same `attention()` function handles all three layouts. It computes
+`group_size = n_heads // n_kv_heads` and shares each KV head across that group.
 
-## Why anyone bothers
+## KV cache memory
 
-The cache formula is one line, and the interesting thing is what is missing from it:
+Let $`L`$ denote the number of layers, $`H_{\mathrm{kv}}`$ the number of
+key/value heads, $`d_h`$ the head dimension and $`b`$ the bytes per element.
+Each head stores both a key and a value, giving a factor of two.
 
+```math
+B_{\mathrm{token}} = 2 L H_{\mathrm{kv}} d_h b.
 ```
-bytes per token = 2 x n_layers x n_kv_heads x head_dim x bytes_per_element
-                  ^                ^
-                  K and V          the query-head count does NOT appear
-```
+
+The query-head count does not appear in this formula.
 
 Sharing key/value heads leaves the model's width, depth and query-head count untouched and
 divides this number by the group size. For Llama 3 70B — 80 layers, 64 query heads, 8 KV
@@ -55,10 +59,10 @@ The capacity saving is the obvious half. The other half is **bandwidth**, and at
 it is the half that decides throughput. Decoding one token means streaming every active
 weight *and the entire cache so far* through the memory bus, so a cache 8x smaller is also 8x
 fewer bytes read per step. At 8k context the 70B model's weights dominate and the layouts are
-within ~15% of each other; at 128k the cache is larger than the weights and the multi-head
-layout decodes several times slower. `python cli.py --context 131072` prints both.
+within about 15% of each other. At 128k, the hypothetical multi-head cache exceeds
+the weight size, increasing the estimated time per token. `python cli.py --context 131072` prints both.
 
-## What it costs
+## Effect on attention output
 
 Merging KV heads is not free, and `--fidelity` measures the cost directly. It takes a full
 multi-head K and V, mean-pools them into progressively wider groups, and reports how far the
@@ -95,27 +99,7 @@ existing model is served.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    M["models.py<br/>published shapes<br/>layers, heads, kv heads, head_dim"]
-    A["attention.py<br/>one kernel,<br/>any n_kv_heads"]
-    C["cache.py<br/>bytes/token, budgets,<br/>decode bandwidth"]
-    R["report.py<br/>tables"]
-    CLI["cli.py"]
-
-    M --> C
-    M --> R
-    A -->|"fidelity sweep"| R
-    C --> R
-    R --> CLI
-
-    subgraph measured["measured, not assumed"]
-        A
-    end
-    subgraph derived["derived from published config"]
-        C
-    end
-```
+![Grouped-query attention lab · Architecture and data flow](docs/architecture.svg)
 
 `attention.py` is the only module that computes anything numerical from data; `cache.py` is
 closed-form arithmetic over the published shapes. They meet in `report.py`, which is
