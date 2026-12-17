@@ -18,17 +18,17 @@ python -m pytest -q
 ## How KV heads are shared
 
 During decoding, a transformer keeps one key vector and one value vector per **key/value
-head**, per layer, for every token it has seen. The three names people use are three
-positions on the number of KV heads:
+head**, per layer, for every token it has seen. Let $`H`$ be the number of
+query heads (`n_heads`) and $`H_{\mathrm{kv}}`$ the number of KV heads.
 
 | `n_kv_heads` | name | what it means |
 |---|---|---|
-| `== n_heads` | MHA | every query head carries its own key and value head |
-| `1 < n < n_heads` | GQA | query heads are divided into groups; each group shares one KV head |
-| `== 1` | MQA | all query heads share a single KV head |
+| $`H_{\mathrm{kv}}=H`$ | MHA | every query head carries its own key and value head |
+| $`H_{\mathrm{kv}}\in(1,H)`$ | GQA | query heads are divided into groups; each group shares one KV head |
+| $`H_{\mathrm{kv}}=1`$ | MQA | all query heads share a single KV head |
 
-The same `attention()` function handles all three layouts. It computes
-`group_size = n_heads // n_kv_heads` and shares each KV head across that group.
+The same `attention()` function handles all three layouts. Each KV head
+serves $`H/H_{\mathrm{kv}}`$ query heads. The group size must be an integer.
 
 ## KV cache memory
 
